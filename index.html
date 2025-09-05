@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Master-Class Loan Application Builder</title>
+  <meta name="description" content="Enterprise-grade Loan Application Builder — Builder Pattern demo with polished UI/UX" />
+
+  <!-- Fonts + Tailwind -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81'
+            }
+          },
+          boxShadow: { soft: '0 6px 30px rgba(2,6,23,0.08)' }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root{--glass: rgba(255,255,255,0.6);--glass-dark: rgba(17,24,39,0.48)}
+    html,body{font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+
+    /* Smooth theme dissolve */
+    .theme-transition { transition: background-color .45s ease, color .35s ease; }
+    .prefers-reduced-motion .theme-transition { transition: none; }
+
+    /* Focus ring accessible override */
+    :focus { outline: none; }
+    .focus-ring:focus { box-shadow: 0 0 0 4px rgba(99,102,241,0.12); border-radius: 8px; }
+
+    /* Small helper for truncation in summary */
+    .truncate-2 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+    /* Modal scroll lock when open */
+    body.modal-open { overflow: hidden; }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 text-slate-800 dark:text-slate-100 theme-transition">
+  <!-- Top navigation -->
+  <header class="sticky top-0 z-50 backdrop-blur bg-white/80 dark:bg-slate-900/60 border-b border-slate-200/60 dark:border-slate-800/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-brand-600 flex items-center justify-center text-white font-bold shadow">
+            B
+          </div>
+          <div>
+            <div class="text-sm font-semibold leading-none">BankPro — Enterprise</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">Loan Application Builder</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-900/25 dark:text-emerald-200 border border-emerald-200/40">Secure Session</div>
+          <button id="themeToggle" aria-pressed="false" class="focus-ring inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm transition" title="Toggle dark mode">
+            <svg id="themeIcon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M6 0a.5.5 0 0 1 .4.2 6 6 0 1 0 7.4 7.4.5.5 0 0 1 .2.4 7 7 0 1 1-8-8z"/></svg>
+            <span class="sr-only">Toggle theme</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Enterprise dashboard main layout -->
+  <main class="flex-1 flex w-full max-w-7xl mx-auto gap-6 px-6 py-10">
+    <!-- Sidebar: Stepper -->
+    <aside class="w-72 shrink-0 space-y-4 sticky top-24 self-start hidden lg:block">
+      <div class="rounded-2xl p-5 border border-slate-200/60 dark:border-slate-800/60 bg-white/70 dark:bg-slate-900/50 shadow-soft">
+        <h3 class="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-3">Build Stages</h3>
+        <nav aria-label="Application steps">
+          <ol id="stepList" class="space-y-3"></ol>
+        </nav>
+      </div>
+      <div class="rounded-2xl p-4 border border-amber-200/60 dark:border-amber-700/30 bg-amber-50/60 dark:bg-amber-900/10">
+        <div class="flex items-start gap-3">
+          <div class="text-amber-700">⚠️</div>
+          <div>
+            <p class="text-sm font-semibold">Compliance</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300">Ensure KYC & income docs are uploaded. High amounts may trigger enhanced checks.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main content: Form -->
+    <main class="flex-1 min-w-0">
+      <div id="wizard" class="rounded-2xl p-6 border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 shadow-soft theme-transition">
+        <!-- Title -->
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 id="stepTitle" class="text-lg font-semibold">Customer Details</h2>
+            <p id="stepSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Start by entering customer information.</p>
+          </div>
+          <div class="text-sm text-slate-500 dark:text-slate-300" aria-live="polite">Step <span id="stepIndex">1</span>/<span id="stepTotal">4</span></div>
+        </div>
+
+        <!-- Form (dynamic) -->
+        <form id="stepForm" novalidate>
+          <div id="stepContent" class="space-y-4"></div>
+
+          <!-- Actions -->
+          <div class="mt-6 flex items-center justify-between">
+            <button type="button" id="backBtn" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 disabled:opacity-50" disabled>Back</button>
+            <div class="flex gap-3">
+              <button type="button" id="saveDraftBtn" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Save Draft</button>
+              <button type="submit" id="nextBtn" class="px-4 py-2 rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition">Next</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- JSON modal -->
+      <div id="jsonModal" class="fixed inset-0 z-50 hidden items-center justify-center p-6">
+        <div id="modalBackdrop" class="absolute inset-0 bg-black/50 backdrop-blur"></div>
+        <div role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="relative w-full max-w-3xl rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xl">
+          <div class="p-4 border-b border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between">
+            <h3 id="modalTitle" class="font-semibold">Application JSON</h3>
+            <div class="flex items-center gap-2">
+              <button id="copyJson" class="text-sm px-3 py-1 rounded-md border">Copy</button>
+              <button id="closeModal" class="text-sm px-3 py-1 rounded-md border">Close</button>
+            </div>
+          </div>
+          <pre id="jsonOutput" class="p-4 max-h-[60vh] overflow-auto text-xs bg-slate-50 dark:bg-slate-800"></pre>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right sidebar: Live summary -->
+    <aside class="w-80 shrink-0 space-y-4 sticky top-24 self-start hidden xl:block">
+      <div class="rounded-2xl p-5 border border-slate-200/60 dark:border-slate-800/60 bg-white/70 dark:bg-slate-900/50 shadow-soft">
+        <h3 class="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-3">Live Summary</h3>
+        <div id="summary" class="space-y-4 text-sm text-slate-700 dark:text-slate-200">
+          <!-- Content populated by JS -->
+        </div>
+        <div class="mt-3 text-xs text-slate-500 dark:text-slate-400">Auto-saves to draft when navigating between steps.</div>
+      </div>
+      <div class="rounded-2xl p-4 border border-slate-200/60 dark:border-slate-800/60 bg-white/60 dark:bg-slate-900/40">
+        <p class="text-sm font-semibold">Extend UI</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Use the AI design brief in code comments to generate additional screens (servicing, payments, dashboards).</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="mt-auto text-center py-6 text-sm text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700">
+    Master-class demo — Builder Pattern for complex object construction • Accessible & responsive
+  </footer>
+
+  <!-- JavaScript (vanilla) -->
+  <script>
+    /***** Utilities *****/
+    const qs = s => document.querySelector(s);
+    const qsa = s => Array.from(document.querySelectorAll(s));
+    const fmtINR = n => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0);
+
+    // Theme persistence
+    (function themeInit(){
+      const stored = localStorage.getItem('bp_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (stored === 'dark' || (!stored && prefersDark)) document.documentElement.classList.add('dark');
+      updateThemeIcon();
+    })();
+
+    function updateThemeIcon(){
+      const icon = qs('#themeIcon');
+      const isDark = document.documentElement.classList.contains('dark');
+      icon.innerHTML = isDark ? '<path d="M6 0a.5.5 0 0 1 .4.2 6 6 0 1 0 7.4 7.4.5.5 0 0 1 .2.4 7 7 0 1 1-8-8z"/>' : '<path d="M8 3.5a.5.5 0 0 1 .5.5v1.7a.5.5 0 0 1-1 0V4a.5.5 0 0 1 .5-.5zm0 7a.5.5 0 0 1 .5.5v1.7a.5.5 0 0 1-1 0V11a.5.5 0 0 1 .5-.5zM3.5 8a.5.5 0 0 1 .5.5H5.7a.5.5 0 0 1 0-1H4a.5.5 0 0 1-.5.5zm7 0a.5.5 0 0 1 .5.5H13a.5.5 0 0 1 0-1h-1.7a.5.5 0 0 1-.3.5zM4.95 4.95a.5.5 0 0 1 .7 0L7 6.3a.5.5 0 0 1-.7.7L4.95 5.65a.5.5 0 0 1 0-.7zm6.1 6.1a.5.5 0 0 1 .7 0l1.35 1.35a.5.5 0 0 1-.7.7L11.05 11.75a.5.5 0 0 1 0-.7zM4.95 11.05a.5.5 0 0 1 0 .7L6.3 13.1a.5.5 0 0 1-.7.7L4.25 11.75a.5.5 0 0 1 .7-.7zM11.05 4.95a.5.5 0 0 1 0 .7L9.7 7.0a.5.5 0 0 1-.7-.7L10.35 4.95a.5.5 0 0 1 .7 0z"/>';
+    }
+
+    qs('#themeToggle').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('bp_theme', isDark ? 'dark' : 'light');
+      updateThemeIcon();
+    });
+
+    /***** Builder Pattern (chainable) *****/
+    class LoanApplicationBuilder {
+      constructor() { this.reset(); }
+      reset() {
+        this._app = {
+          customer: { fullName: '', phone: '', email: '', income: 0 },
+          loan: { type: 'Home', amount: 0, interest: 0, termYears: 0 },
+          documents: [],
+          approvals: { risk: 'Low', route: 'Auto-Approval', agreed: false },
+          meta: { status: 'Draft', createdAt: new Date().toISOString() }
+        };
+        return this;
+      }
+      setCustomer(customer){ this._app.customer = { ...this._app.customer, ...customer }; return this; }
+      setLoan(loan){ this._app.loan = { ...this._app.loan, ...loan }; return this; }
+      addDocuments(files){
+        const list = files.map(f => ({ id: crypto.randomUUID(), name: f.name, size: f.size, type: f.type }));
+        this._app.documents = [...this._app.documents, ...list];
+        return this;
+      }
+      removeDocument(id){ this._app.documents = this._app.documents.filter(d => d.id !== id); return this; }
+      setApprovals(a){ this._app.approvals = { ...this._app.approvals, ...a }; return this; }
+      finalize(){ this._app.meta.status = 'Submitted'; this._app.meta.submittedAt = new Date().toISOString(); return this; }
+      build(){ return JSON.parse(JSON.stringify(this._app)); }
+    }
+
+    const builder = new LoanApplicationBuilder();
+
+    /***** Wizard state & configuration *****/
+    const STEPS = [
+      { id: 0, title: 'Customer Details', subtitle: 'As per PAN/Aadhaar', required: true },
+      { id: 1, title: 'Loan Details', subtitle: 'Type, amount, tenure & rate', required: true },
+      { id: 2, title: 'Documents', subtitle: 'ID & address proofs', required: true },
+      { id: 3, title: 'Approvals', subtitle: 'Route & submit', required: true }
+    ];
+
+    const state = { current: 0, completed: new Set() };
+
+    // Cached dom references
+    const stepList = qs('#stepList');
+    const stepTitle = qs('#stepTitle');
+    const stepSubtitle = qs('#stepSubtitle');
+    const stepIndex = qs('#stepIndex');
+    const stepTotal = qs('#stepTotal');
+    const stepContent = qs('#stepContent');
+    const backBtn = qs('#backBtn');
+    const saveDraftBtn = qs('#saveDraftBtn');
+    const nextBtn = qs('#nextBtn');
+    const summaryEl = qs('#summary');
+
+    // Initialize
+    function init(){
+      stepTotal.textContent = STEPS.length;
+      renderStepper();
+      renderStep();
+      attachGlobalListeners();
+      updateSummary();
+    }
+
+    function renderStepper(){
+      stepList.innerHTML = '';
+      STEPS.forEach((s, idx) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <button data-step="${idx}" class="w-full text-left flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 focus-ring" aria-current="${state.current===idx}">
+            <span class="h-8 w-8 flex items-center justify-center rounded-full text-sm font-semibold ${state.completed.has(idx)? 'bg-emerald-600 text-white': state.current===idx? 'bg-brand-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">${state.completed.has(idx)? '✓' : idx+1}</span>
+            <div class="truncate">
+              <div class="text-sm font-medium">${s.title}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">${s.subtitle}</div>
+            </div>
+          </button>
+        `;
+        stepList.appendChild(li);
+      });
+
+      // step click handlers
+      qsa('#stepList [data-step]').forEach(btn => btn.addEventListener('click', (e)=>{
+        const to = Number(btn.dataset.step);
+        gotoStep(to);
+      }));
+    }
+
+    function gotoStep(idx){
+      if (idx < 0 || idx >= STEPS.length) return;
+      state.current = idx;
+      renderStep();
+    }
+
+    function renderStep(){
+      const s = STEPS[state.current];
+      stepTitle.textContent = s.title;
+      stepSubtitle.textContent = s.subtitle;
+      stepIndex.textContent = state.current + 1;
+      backBtn.disabled = state.current === 0;
+
+      // Animate the content replacement for a polished feel
+      stepContent.innerHTML = '';
+      const container = document.createElement('div');
+      container.className = 'space-y-4';
+
+      // Build the form for the current step
+      if (state.current === 0) {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Full name</span>
+              <input id="fullName" name="fullName" required class="mt-1 w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring" placeholder="e.g. Rithwik Bandi" />
+              <p class="text-xs text-slate-500 mt-1">As per PAN/Aadhaar</p>
+            </label>
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Phone</span>
+              <input id="phone" name="phone" inputmode="tel" required class="mt-1 w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring" placeholder="+91 9xxxxxxx99" />
+            </label>
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Email</span>
+              <input id="email" name="email" type="email" required class="mt-1 w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring" placeholder="2303a52330@sru.edu.in" />
+            </label>
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Monthly income (₹)</span>
+              <input id="income" name="income" type="number" min="0" required class="mt-1 w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring" placeholder="50000" />
+            </label>
+          </div>
+        `;
+      }
+
+      if (state.current === 1) {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Loan type</span>
+              <div id="loanTypeDropdownWrapper" class="relative mt-1">
+                <input
+                  id="loanTypeInput"
+                  type="text"
+                  autocomplete="off"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-controls="loanTypeListbox"
+                  aria-autocomplete="list"
+                  class="w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring cursor-pointer"
+                  placeholder="Select loan type"
+                  readonly
+                  tabindex="0"
+                  aria-activedescendant=""
+                />
+                <button type="button" id="loanTypeDropdownBtn" tabindex="-1" class="absolute inset-y-0 right-2 flex items-center pointer-events-auto text-slate-400 dark:text-slate-500 focus:outline-none" aria-label="Toggle loan type menu">
+                  <svg class="h-4 w-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 20 20"><path d="M7 7l3-3 3 3M7 13l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <div
+                  id="loanTypeDropdown"
+                  class="absolute z-30 left-0 mt-2 w-full rounded-xl shadow-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 ring-1 ring-black/10 dark:ring-white/10 focus:outline-none transition-all duration-150 opacity-0 pointer-events-none max-h-60 overflow-auto"
+                  role="listbox"
+                  aria-label="Loan type options"
+                  tabindex="-1"
+                >
+                  <!-- Options rendered by JS -->
+                </div>
+              </div>
+            </label>
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Principal amount (₹)</span>
+              <input id="amount" type="number" min="10000" class="mt-1 w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring" placeholder="1,000,000" />
+              <p id="highAmountHint" class="mt-1 text-xs text-amber-600 hidden">High amount detected — enhanced due diligence may apply.</p>
+            </label>
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Interest rate (%)</span>
+              <input id="interest" type="number" min="0" step="0.1" class="mt-1 w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring" placeholder="9.5" />
+            </label>
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Term (years)</span>
+              <input id="term" type="number" min="1" max="30" class="mt-1 w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring" placeholder="15" />
+            </label>
+          </div>
+        `;
+      }
+
+      if (state.current === 2) {
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="rounded-lg border border-dashed p-4 dark:border-slate-700 bg-white dark:bg-slate-800">
+              <p class="text-sm">Drag & drop or click to upload documents (PDF, JPG, PNG). Max 5MB each.</p>
+              <div class="mt-3 flex gap-3">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple class="hidden" />
+                  <span class="px-3 py-2 rounded-md bg-slate-100 dark:bg-slate-700 text-sm">Browse files</span>
+                </label>
+                <button id="clearDocs" type="button" class="px-3 py-2 rounded-md border text-sm">Clear</button>
+              </div>
+            </div>
+            <ul id="docList" class="space-y-2"></ul>
+          </div>
+        `;
+      }
+
+      if (state.current === 3) {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Risk category</span>
+              <select id="risk" class="mt-1 w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring">
+                <option>Low</option>
+                <option>Medium</option>
+                <option>High</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Approval route</span>
+              <select id="approvalRoute" class="mt-1 w-full px-4 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus-ring">
+                <option>Auto-Approval (Rule-Based)</option>
+                <option>Manager Review → Compliance</option>
+                <option>Manager → Risk → Committee</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="mt-4">
+            <label class="inline-flex items-center gap-2">
+              <input id="agree" type="checkbox" class="rounded border-slate-300 dark:border-slate-600" />
+              <span class="text-sm text-slate-700 dark:text-slate-200">I confirm that all information is accurate and documents are verified.</span>
+            </label>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Submission logs are retained per regulatory requirements.</p>
+          </div>
+        `;
+      }
+
+      stepContent.appendChild(container);
+
+      // Hook step-specific listeners
+      attachStepListeners();
+
+      // Focus first input for quick keyboard entry
+      setTimeout(()=>{
+        const first = stepContent.querySelector('input,select,textarea,button');
+        if (first) first.focus();
+      }, 120);
+
+      renderStepper();
+    }
+
+    function attachStepListeners(){
+      // Step 1 listeners
+      if (state.current === 1){
+        const amt = qs('#amount');
+        if (amt) amt.addEventListener('input', () => {
+          const v = Number(amt.value || 0);
+          qs('#highAmountHint')?.classList.toggle('hidden', v < 5000000);
+        });
+
+        // Custom dropdown logic for loan type
+        const loanTypes = [
+          { value: 'Home', label: 'Home Loan' },
+          { value: 'Auto', label: 'Auto Loan' },
+          { value: 'Education', label: 'Education Loan' },
+          { value: 'Personal', label: 'Personal Loan' },
+          { value: 'Business', label: 'Business Loan' }
+        ];
+        let selectedLoanType = builder.build().loan.type || 'Home';
+        let isOpen = false;
+        let filter = '';
+        let focusedIdx = -1;
+        let filteredOptions = loanTypes.slice();
+        const input = qs('#loanTypeInput');
+        const dropdown = qs('#loanTypeDropdown');
+        const btn = qs('#loanTypeDropdownBtn');
+        const wrapper = qs('#loanTypeDropdownWrapper');
+
+        function renderOptions(){
+          dropdown.innerHTML = '';
+          filteredOptions = loanTypes.filter(opt => opt.label.toLowerCase().includes(filter.toLowerCase()) || opt.value.toLowerCase().includes(filter.toLowerCase()));
+          if (!filteredOptions.length) {
+            const empty = document.createElement('div');
+            empty.className = 'px-4 py-2 text-slate-400 dark:text-slate-500 text-sm';
+            empty.textContent = 'No results';
+            dropdown.appendChild(empty);
+            return;
+          }
+          filteredOptions.forEach((opt, idx) => {
+            const div = document.createElement('div');
+            div.id = `loanTypeOption-${opt.value}`;
+            div.setAttribute('role', 'option');
+            div.setAttribute('aria-selected', selectedLoanType === opt.value ? 'true' : 'false');
+            div.className =
+              'px-4 py-2 cursor-pointer transition-colors rounded-lg ' +
+              (focusedIdx === idx
+                ? 'bg-brand-50 dark:bg-brand-800/40 text-brand-700 dark:text-brand-200'
+                : selectedLoanType === opt.value
+                  ? 'bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-200 font-semibold'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800');
+            div.textContent = opt.label;
+            div.tabIndex = -1;
+            div.addEventListener('mousedown', e => {
+              e.preventDefault();
+              selectOption(opt.value);
+            });
+            dropdown.appendChild(div);
+          });
+        }
+
+        function openDropdown(focusInput = true){
+          isOpen = true;
+          dropdown.classList.remove('opacity-0', 'pointer-events-none');
+          dropdown.classList.add('opacity-100');
+          input.setAttribute('aria-expanded', 'true');
+          dropdown.setAttribute('tabindex', '0');
+          renderOptions();
+          // Animate dropdown
+          dropdown.style.transform = 'translateY(-6px)';
+          setTimeout(() => {
+            dropdown.style.transform = 'translateY(0)';
+          }, 10);
+          // Focus input if needed
+          if (focusInput) setTimeout(() => input.focus(), 0);
+        }
+
+        function closeDropdown(){
+          isOpen = false;
+          dropdown.classList.add('opacity-0', 'pointer-events-none');
+          dropdown.classList.remove('opacity-100');
+          input.setAttribute('aria-expanded', 'false');
+          focusedIdx = -1;
+        }
+
+        function selectOption(value){
+          selectedLoanType = value;
+          const opt = loanTypes.find(o => o.value === value);
+          input.value = opt ? opt.label : '';
+          builder.setLoan({ ...builder.build().loan, type: value });
+          updateSummary();
+          closeDropdown();
+        }
+
+        function updateInputValue(){
+          const opt = loanTypes.find(o => o.value === selectedLoanType);
+          input.value = opt ? opt.label : '';
+        }
+
+        // Populate initial value
+        updateInputValue();
+
+        // Make input editable for search (on focus, allow typing)
+        input.addEventListener('focus', () => {
+          openDropdown(false);
+        });
+        input.addEventListener('click', () => {
+          openDropdown(false);
+        });
+        btn.addEventListener('mousedown', e => {
+          e.preventDefault();
+          if (isOpen) closeDropdown(); else openDropdown();
+        });
+
+        input.addEventListener('keydown', (e) => {
+          if (!isOpen && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+            openDropdown();
+            e.preventDefault();
+            return;
+          }
+          if (!isOpen) return;
+          if (e.key === 'ArrowDown') {
+            if (filteredOptions.length) {
+              focusedIdx = (focusedIdx + 1) % filteredOptions.length;
+              updateFocus();
+            }
+            e.preventDefault();
+          } else if (e.key === 'ArrowUp') {
+            if (filteredOptions.length) {
+              focusedIdx = (focusedIdx - 1 + filteredOptions.length) % filteredOptions.length;
+              updateFocus();
+            }
+            e.preventDefault();
+          } else if (e.key === 'Enter') {
+            if (isOpen && focusedIdx >= 0 && filteredOptions[focusedIdx]) {
+              selectOption(filteredOptions[focusedIdx].value);
+              e.preventDefault();
+            }
+          } else if (e.key === 'Escape') {
+            closeDropdown();
+            e.preventDefault();
+          } else if (/^[a-z0-9 ]$/i.test(e.key)) {
+            filter += e.key;
+            focusedIdx = 0;
+            renderOptions();
+            updateFocus();
+            e.preventDefault();
+          } else if (e.key === 'Backspace') {
+            filter = filter.slice(0, -1);
+            focusedIdx = 0;
+            renderOptions();
+            updateFocus();
+            e.preventDefault();
+          }
+        });
+
+        input.addEventListener('input', (e) => {
+          // Allow typing for search
+          filter = input.value;
+          renderOptions();
+          focusedIdx = 0;
+          updateFocus();
+        });
+
+        function updateFocus(){
+          // Remove all aria-activedescendant and set to focused
+          qsa('[role="option"]', dropdown).forEach((el, idx) => {
+            if (idx === focusedIdx) {
+              el.classList.add('ring-2', 'ring-brand-500');
+              input.setAttribute('aria-activedescendant', el.id);
+              el.scrollIntoView({ block: 'nearest' });
+            } else {
+              el.classList.remove('ring-2', 'ring-brand-500');
+            }
+          });
+        }
+
+        // Click outside closes dropdown
+        document.addEventListener('mousedown', function onDocClick(e){
+          if (wrapper && !wrapper.contains(e.target)) closeDropdown();
+        });
+
+        // Set ARIA attributes
+        input.setAttribute('aria-haspopup', 'listbox');
+        dropdown.setAttribute('role', 'listbox');
+        input.setAttribute('autocomplete', 'off');
+
+        // On mount, set value from builder
+        selectOption(selectedLoanType);
+      }
+
+      // Step 2 file handling
+      if (state.current === 2){
+        const fileInput = qs('#fileInput');
+        const docList = qs('#docList');
+        const clearBtn = qs('#clearDocs');
+
+        function renderDocs(){
+          const app = builder.build();
+          docList.innerHTML = '';
+          if (!app.documents.length){
+            const li = document.createElement('li'); li.className='text-xs text-slate-500'; li.textContent='No documents uploaded yet.'; docList.appendChild(li); return;
+          }
+          app.documents.forEach(d=>{
+            const li = document.createElement('li');
+            li.className = 'flex items-center justify-between gap-3 p-2 border rounded-md';
+            li.innerHTML = `<div class=\"truncate-2\">${d.name} <span class=\"text-xs text-slate-500\">(${(d.size/1024).toFixed(1)} KB)</span></div><div><button data-remove=\"${d.id}\" class=\"text-xs px-2 py-1 rounded-md border\">Remove</button></div>`;
+            docList.appendChild(li);
+          });
+          qsa('[data-remove]').forEach(b=>b.addEventListener('click', ()=>{ builder.removeDocument(b.dataset.remove); renderDocs(); updateSummary(); }));
+        }
+
+        fileInput.addEventListener('change', (e)=>{
+          const files = Array.from(e.target.files || []);
+          const accepted = files.filter(f => f.size <= 5*1024*1024);
+          if (accepted.length !== files.length) alert('Some files were too large and skipped (max 5MB).');
+          builder.addDocuments(accepted);
+          renderDocs(); updateSummary();
+          fileInput.value = '';
+        });
+
+        clearBtn.addEventListener('click', ()=>{ builder._app.documents = []; renderDocs(); updateSummary(); });
+        renderDocs();
+      }
+
+      // Step 3 listeners (approval toggles)
+      if (state.current === 3){
+        ['#risk','#approvalRoute','#agree'].forEach(sel=>{
+          const el = qs(sel); if (!el) return; el.addEventListener('change', ()=>{
+            builder.setApprovals({ risk: qs('#risk')?.value, route: qs('#approvalRoute')?.value, agreed: !!qs('#agree')?.checked });
+            updateSummary();
+            const submitEnabled = qs('#agree')?.checked;
+            qs('#nextBtn').disabled = !submitEnabled;
+            qs('#nextBtn').textContent = submitEnabled ? 'Submit' : 'Next';
+          });
+        });
+        // initialize
+        builder.setApprovals({ risk: qs('#risk')?.value, route: qs('#approvalRoute')?.value, agreed: !!qs('#agree')?.checked });
+      }
+    }
+
+    // Form submit (Next/Submit)
+    qs('#stepForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+
+      // Validation for current step
+      if (!validateStep(state.current)) return;
+
+      // Save step fields into builder
+      persistStep(state.current);
+
+      // Mark completed
+      state.completed.add(state.current);
+      updateSummary();
+
+      if (state.current < STEPS.length - 1){
+        state.current += 1; renderStep();
+      } else {
+        // final submit
+        builder.finalize();
+        showJsonModal();
+        alert('Application submitted (demo). Check JSON preview.');
+      }
+    });
+
+    backBtn.addEventListener('click', ()=>{
+      if (state.current > 0) { state.current -= 1; renderStep(); }
+    });
+
+    saveDraftBtn.addEventListener('click', ()=>{
+      persistStep(state.current);
+      localStorage.setItem('loan_draft', JSON.stringify(builder.build()));
+      alert('Draft saved locally.');
+    });
+
+    function validateStep(idx){
+      // Step-specific required checks
+      if (idx === 0){
+        const fn = qs('#fullName')?.value?.trim();
+        const phone = qs('#phone')?.value?.trim();
+        const email = qs('#email')?.value?.trim();
+        const income = Number(qs('#income')?.value || 0);
+        if (!fn || !phone || !email || income <= 0){ alert('Complete required customer fields.'); return false; }
+      }
+      if (idx === 1){
+        const amount = Number(qs('#amount')?.value || 0);
+        const interest = Number(qs('#interest')?.value || 0);
+        const term = Number(qs('#term')?.value || 0);
+        if (amount < 10000 || interest <= 0 || term <= 0){ alert('Please enter valid loan details.'); return false; }
+      }
+      if (idx === 2){
+        const docs = builder.build().documents;
+        if (docs.length < 1){ if (!confirm('No documents uploaded. Continue?')) return false; }
+      }
+      if (idx === 3){ if (!qs('#agree')?.checked){ alert('Please confirm accuracy before submission.'); return false; } }
+      return true;
+    }
+
+    function persistStep(idx){
+      if (idx === 0){
+        builder.setCustomer({ fullName: qs('#fullName')?.value?.trim(), phone: qs('#phone')?.value?.trim(), email: qs('#email')?.value?.trim(), income: Number(qs('#income')?.value || 0) });
+      }
+      if (idx === 1){
+        // Use the builder's current loan.type (set by dropdown)
+        let type = builder.build().loan.type;
+        builder.setLoan({
+          type: type,
+          amount: Number(qs('#amount')?.value || 0),
+          interest: Number(qs('#interest')?.value || 0),
+          termYears: Number(qs('#term')?.value || 0)
+        });
+      }
+      if (idx === 2){ /* documents handled in file listeners */ }
+      if (idx === 3){ builder.setApprovals({ risk: qs('#risk')?.value, route: qs('#approvalRoute')?.value, agreed: !!qs('#agree')?.checked }); }
+    }
+
+    function updateSummary(){
+      const app = builder.build();
+      summaryEl.innerHTML = `
+        <div>
+          <p class="text-xs uppercase text-slate-500">Customer</p>
+          <div class="mt-2 text-sm">
+            <div class="font-medium">${app.customer.fullName || '—'}</div>
+            <div class="text-xs text-slate-500">${app.customer.email || '—'} · ${app.customer.phone || '—'}</div>
+            <div class="text-xs text-slate-500">Income: ${app.customer.income ? fmtINR(app.customer.income) : '—'}</div>
+          </div>
+        </div>
+        <div>
+          <p class="text-xs uppercase text-slate-500">Loan</p>
+          <div class="mt-2 text-sm">
+            <div>${app.loan.type} · ${app.loan.amount ? fmtINR(app.loan.amount) : '—'}</div>
+            <div class="text-xs text-slate-500">${app.loan.interest}% · ${app.loan.termYears} yrs</div>
+          </div>
+        </div>
+        <div>
+          <p class="text-xs uppercase text-slate-500">Documents (${app.documents.length})</p>
+          <div class="mt-2 text-sm text-slate-500">${app.documents.length ? `<ul class=\"text-xs space-y-1\">${app.documents.map(d=>`<li class=\"truncate-2\">${d.name} · ${(d.size/1024).toFixed(1)}KB</li>`).join('')}</ul>` : 'No documents uploaded'}</div>
+        </div>
+        <div>
+          <p class="text-xs uppercase text-slate-500">Approvals</p>
+          <div class="mt-2 text-sm text-slate-500">Risk: ${app.approvals.risk} · Route: ${app.approvals.route} · Agreed: ${app.approvals.agreed? 'Yes':'No'}</div>
+        </div>
+      `;
+    }
+
+    // JSON modal functions
+    function showJsonModal(){
+      const modal = qs('#jsonModal');
+      const output = qs('#jsonOutput');
+      output.textContent = JSON.stringify(builder.build(), null, 2);
+      modal.classList.remove('hidden');
+      document.body.classList.add('modal-open');
+
+      qs('#copyJson').onclick = async ()=>{
+        try{ await navigator.clipboard.writeText(output.textContent); alert('Copied JSON to clipboard'); }catch(e){ alert('Clipboard copy failed'); }
+      };
+      qs('#closeModal').onclick = ()=>{ modal.classList.add('hidden'); document.body.classList.remove('modal-open'); };
+
+      // clicking backdrop closes
+      qs('#modalBackdrop').onclick = ()=>{ modal.classList.add('hidden'); document.body.classList.remove('modal-open'); };
+    }
+
+    // Global listeners
+    function attachGlobalListeners(){
+      // keyboard navigation (left/right)
+      window.addEventListener('keydown', (e)=>{
+        if (e.key === 'ArrowRight') { if (state.current < STEPS.length-1) { state.current++; renderStep(); } }
+        if (e.key === 'ArrowLeft') { if (state.current > 0) { state.current--; renderStep(); } }
+      });
+
+      // load draft if present
+      const draft = localStorage.getItem('loan_draft');
+      if (draft){ try{ const obj = JSON.parse(draft); builder._app = obj; updateSummary(); }catch(e){} }
+    }
+
+    // init
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
